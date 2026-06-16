@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Método de Newton - TIR</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Método de Newton-Raphson</h1>
+        <h2>Cálculo de Tasa Interna de Retorno (TIR)</h2>
+        
+        <div class="problema">
+            <p><strong>Problema:</strong> Inversión de $10,000 que genera $3,000 anuales durante 4 años.</p>
+            <p>La TIR es la tasa <em>i</em> que hace VPN = 0</p>
+        </div>
+        
+        <div class="formulario">
+            <div class="campo">
+                <label>💰 Inversión inicial (P):</label>
+                <input type="number" id="inversion" value="10000" step="100">
+            </div>
+            
+            <div class="campo">
+                <label>📅 Flujo anual (CF):</label>
+                <input type="number" id="flujo" value="3000" step="100">
+            </div>
+            
+            <div class="campo">
+                <label>⏱️ Número de años (n):</label>
+                <input type="number" id="anios" value="4" step="1" min="1">
+            </div>
+            
+            <div class="campo">
+                <label>🎯 Semilla inicial (i₀):</label>
+                <input type="number" id="semilla" value="0.10" step="0.01">
+                <small>(Ej: 0.10 = 10%)</small>
+            </div>
+            
+            <div class="campo">
+                <label>🔄 Iteraciones máximas:</label>
+                <input type="number" id="maxIter" value="20" step="1" min="1">
+            </div>
+            
+            <div class="campo">
+                <label>⚡ Tolerancia:</label>
+                <input type="number" id="tolerancia" value="1e-8" step="1e-9">
+            </div>
+            
+            <button onclick="calcularTIR()">▶️ Calcular TIR</button>
+        </div>
+        
+        <div id="resultado" class="resultado"></div>
+        <div id="tabla" class="tabla-container"></div>
+    </div>
+    
+    <script>
+        async function calcularTIR() {
+            const resultadoDiv = document.getElementById('resultado');
+            const tablaDiv = document.getElementById('tabla');
+            resultadoDiv.innerHTML = '<div class="loading">⏳ Calculando...</div>';
+            tablaDiv.innerHTML = '';
+            
+            const datos = {
+                inversion: parseFloat(document.getElementById('inversion').value),
+                flujo: parseFloat(document.getElementById('flujo').value),
+                anios: parseInt(document.getElementById('anios').value),
+                semilla: parseFloat(document.getElementById('semilla').value),
+                maxIter: parseInt(document.getElementById('maxIter').value),
+                tolerancia: parseFloat(document.getElementById('tolerancia').value)
+            };
+            
+            try {
+                const response = await fetch('/calcular', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(datos)
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    resultadoDiv.innerHTML = `<div class="error">❌ Error: ${data.error}</div>`;
+                    return;
+                }
+                
+                resultadoDiv.innerHTML = `
+                    <div class="exito">
+                        ✅ <strong>TIR</strong> = ${data.tir.toFixed(6)}%
+                        <br>📊 ${data.mensaje}
+                        <br>🔍 Iteraciones: ${data.iteraciones.length}
+                    </div>
+                `;
+                
+                if (data.iteraciones.length > 0) {
+                    let tablaHtml = `<h3>📋 Iteraciones del Método de Newton</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Iteración</th>
+                                <th>Tasa i (%)</th>
+                                <th>VPN f(i)</th>
+                                <th>Error</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+                    
+                    for (let it of data.iteraciones) {
+                        tablaHtml += `
+                            <tr>
+                                <td>${it.iteracion}</td>
+                                <td>${it.i.toFixed(8)}%</td>
+                                <td>${it.vpn.toFixed(8)}</td>
+                                <td>${it.error.toFixed(8)}</td>
+                            </tr>
+                        `;
+                    }
+                    
+                    tablaHtml += `</tbody></table>`;
+                    tablaDiv.innerHTML = tablaHtml;
+                }
+                
+            } catch (error) {
+                resultadoDiv.innerHTML = `<div class="error">❌ Error de conexión: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
